@@ -4,9 +4,9 @@ import { JsonRPCRequestDto, JsonRPCResponse } from './dtos/json-rpc-request.dto'
 import { FastifyReply } from 'fastify';
 import { isArray, isPlainObject } from 'lodash';
 import { Helper } from '../../common/helper';
-import { RPC_CONFIG } from '../../configs/bundler-common';
 import { AppException } from '../../common/app-exception';
 import { Alert } from '../../common/alert';
+import { assertAuthorized, assertBodyShape, assertChainAllowed, assertRequestAllowed } from './rpc-gate';
 
 @Controller()
 export class RpcController {
@@ -14,7 +14,7 @@ export class RpcController {
 
     @Post('')
     public async rpc(@Query() query: any, @Req() req: any, @Res() res: FastifyReply): Promise<any> {
-        this._rpc(query, req, res);
+        await this._rpc(query, req, res);
     }
 
     @Post('rpc')
@@ -23,7 +23,15 @@ export class RpcController {
         let body: any;
 
         try {
+            assertAuthorized(req.headers);
+        } catch (error) {
+            res.status(401).send(JsonRPCResponse.createErrorResponse(body, error));
+            return;
+        }
+
+        try {
             body = JSON.parse(req.rawBody);
+            assertBodyShape(body);
             let chainId: number;
             if (!!query.chainId) {
                 chainId = Number(query.chainId);
@@ -37,7 +45,7 @@ export class RpcController {
                 }
             }
 
-            Helper.assertTrue(!!RPC_CONFIG[chainId], -32001, `Unsupported chainId: ${query.chainId}`);
+            assertChainAllowed(chainId);
 
             result = await this.handleRpc(chainId, body);
         } catch (error) {
@@ -74,6 +82,7 @@ export class RpcController {
     }
 
     private async handlePlainBody(chainId: number, body: any) {
+        assertRequestAllowed(chainId, body);
         body = await JsonRPCRequestDto.fromPlainAndCheck(body);
 
         return await this.rpcService.handle(chainId, body);

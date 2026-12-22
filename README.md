@@ -63,6 +63,15 @@ Set your configuration in **/src/configs/bundler-config.ts**.
 * CHAIN_SIGNER_MIN_BALANCE: the minimum balance of the signer, if the signer's balance is less than this value, the payment signer will automatically transfer the token to the signer.
 * CHAIN_VERIFYING_PAYMASTER_MIN_DEPOSIT: the minimum deposit of the paymaster, if the paymaster's deposit is less than this value, the payment signer will automatically transfer the token to the paymaster.
 
+### 🔐 RPC access
+The RPC endpoint is closed by default. Configure it with environment variables:
+
+* BUNDLER_API_KEYS: comma separated shared secrets (24+ chars each). Callers send one as `Authorization: Bearer <key>` or `x-api-key: <key>`. With no keys set every request gets a 401.
+* BUNDLER_ALLOW_UNAUTHENTICATED: set to `1` to run without keys. Local development only.
+* BUNDLER_ALLOWED_CHAIN_IDS: optional comma separated allow-list, narrowing the chains in RPC_CONFIG.
+* BUNDLER_PASSTHROUGH_METHODS: non-bundler methods forwarded to the chain node. Default `eth_chainId`; everything else is rejected.
+* BUNDLER_MAX_BATCH_SIZE (default 10) and BUNDLER_MAX_BODY_BYTES (default 131072).
+
 ### 📝 Scripts
 deploy AA & Simple Account for a new chain
 ```bash

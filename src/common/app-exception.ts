@@ -26,9 +26,11 @@ export class AppExceptionMessages {
         [-32004, 'The UserOP is already processed'],
         [-32005, 'Estimate gas failed'],
         [-32006, 'Invalid UserOp Nonce'],
+        [-32010, 'Unauthorized'],
 
         // JSON-RPC
         [-32600, 'Invalid Request'],
+        [-32601, 'Method not allowed'],
         [-32602, 'Invalid params'],
         [-32603, 'Not supported entry point'],
 

@@ -9,11 +9,12 @@ import { Alert } from './common/alert';
 import { AlertLarkService } from './common/alert-lark';
 import { IS_DEVELOPMENT, IS_PRODUCTION } from './common/common-types';
 import { initializeBundlerConfig } from './configs/bundler-common';
+import { getApiKeys, getMaxBodyBytes, isUnauthenticatedAllowed } from './modules/rpc/rpc-gate';
 
 async function bootstrap() {
     await initializeBundlerConfig();
 
-    const fastifyAdapter = new FastifyAdapter({ ignoreTrailingSlash: true });
+    const fastifyAdapter = new FastifyAdapter({ ignoreTrailingSlash: true, bodyLimit: getMaxBodyBytes() });
     fastifyAdapter.register(FastifyRawBody as any, {
         field: 'rawBody',
         routes: ['/rpc', '/'],
@@ -34,6 +35,12 @@ async function bootstrap() {
     if (process.env.LARK_NOTICE_URL) {
         Alert.setAlert(new AlertLarkService(process.env.LARK_NOTICE_URL));
         Alert.sendMessage(`Particle Bundler Server Started, ENVIRONMENT: ${process.env.ENVIRONMENT}`);
+    }
+
+    if (isUnauthenticatedAllowed()) {
+        console.warn('BUNDLER_ALLOW_UNAUTHENTICATED=1: the RPC endpoint accepts requests without an API key');
+    } else if (getApiKeys().length === 0) {
+        console.warn('BUNDLER_API_KEYS is not set (or keys are shorter than 24 chars): every RPC request will be rejected');
     }
 
     const server = await app.listen(process.env.PORT || 5000, '0.0.0.0');
