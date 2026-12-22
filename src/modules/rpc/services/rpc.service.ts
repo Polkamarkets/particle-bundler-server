@@ -10,6 +10,7 @@ import { AAService } from './aa.service';
 import { FetchRequest, JsonRpcProvider, Network } from 'ethers';
 import { AA_METHODS } from '../../../configs/bundler-common';
 import { IS_DEVELOPMENT, PROVIDER_FETCH_TIMEOUT } from '../../../common/common-types';
+import { CODE_METHOD_NOT_ALLOWED, getPassthroughMethods } from '../rpc-gate';
 
 @Injectable()
 export class RpcService {
@@ -33,6 +34,10 @@ export class RpcService {
 
     public async handle(chainId: number, body: JsonRPCRequestDto) {
         if (!$enum(AA_METHODS).isValue(body.method as string)) {
+            if (!getPassthroughMethods().includes(body.method)) {
+                throw new AppException(CODE_METHOD_NOT_ALLOWED, 'Method not allowed');
+            }
+
             const rpcUrl = RPC_CONFIG[chainId].rpcUrl;
             const response = await Axios.post(rpcUrl, body);
             return response.data;
